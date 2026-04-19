@@ -1,0 +1,76 @@
+name: LDAP Authentication
+version: 1.0.0
+description: "Authenticate users against an LDAP directory like Active Directory or OpenLDAP."
+author: "Sebastian Schürmanns"
+homepage: "https://trendschau.net"
+license: "BUSINESS"
+
+forms:
+  fields:
+
+    ldapmode:
+      type: fieldset
+      legend: "LDAP MODE"
+      fields:
+        ldap_only:
+          type: checkbox
+          label: "Disable local login"
+          checkboxlabel: "Force all users to log in via LDAP. Local passwords will be ignored."
+        auto_create:
+          type: checkbox
+          label: "Automatically create users"
+          checkboxlabel: "Create a local Typemill user automatically after successful LDAP login."
+          description: "If this checkbox is deactivated, you have to create a user account manually in Typemill before the user can login with his LDAP credentials."
+        default_role:
+          type: select
+          label: "Default role for new users"
+          dataset: userroles
+          description: "Role assigned to new users created from LDAP (default: member)."
+
+    ldapsettings:
+      type: fieldset
+      legend: "LDAP SETTINGS"
+      fields:
+        host:
+          type: text
+          label: "LDAP Host"
+          placeholder: "ldaps://ldap.example.com"
+          description: "The address of your LDAP server (e.g. ldap(s)://127.0.0.1 or ldap(s)://ldap.example.com)."
+        port:
+          type: text
+          label: "LDAP Port"
+          placeholder: "636"
+          description: "Port of the LDAP server. Usually 389 (normal) or 636 (secure)."
+        bind_dn:
+          type: text
+          label: "Bind DN"
+          placeholder: "cn=admin,dc=example,dc=com"
+          description: "Service account used to connect to LDAP for searching users (e.g. cn=admin,dc=example,dc=com)."
+        bind_password:
+          type: password
+          label: "Bind Password"
+          description: "Password for the LDAP service account."
+        base_dn:
+          type: text
+          label: "Base DN"
+          placeholder: "ou=users,dc=example,dc=com"
+          description: "The root path where users are stored in LDAP (e.g. ou=users,dc=example,dc=com)."
+        user_filter:
+          type: text
+          label: "User Filter"
+          placeholder: "(uid={username})"
+          description: "LDAP search filter to find a user. {username} will be replaced with the login input."
+        username_attribute:
+          type: text
+          label: "LDAP Username Attribute"
+          placeholder: "uid"
+          description: "Field in LDAP that stores the username (e.g. uid or sAMAccountName)."
+        email_attribute:
+          type: text
+          label: "LDAP Email Attribute"
+          placeholder: "mail"
+          description: "Field in LDAP that stores the user email address (default: mail)."
+        starttls:
+          type: checkbox
+          label: "Use StartTLS"
+          checkboxlabel: "Encrypt the connection when using ldap:// (not needed for ldaps://)."
