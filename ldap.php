@@ -33,16 +33,16 @@ class ldap extends Plugin
         $data           = $event->getData();
         $username       = $data['username'] ?? null;
         $password       = $data['password'] ?? null;
-        $ldap_only      = $settings['ldap_only'] ?? null;
+        $ldap_only      = !empty($settings['ldap_only']);
         $host           = $settings['host'] ?? null;
-        $port           = $settings['port'] ?? null;
+        $port           = isset($settings['port']) ? (int) $settings['port'] : 389;
         $base_dn        = $settings['base_dn'] ?? null;
         $bind_dn        = $settings['bind_dn'] ?? null;
         $user_filter    = $settings['user_filter'] ?? null;
         $returnData     = [ 'authenticated' => false ];
 
         # check if final
-        if($ldap_only === true)
+        if($ldap_only)
         {
             # only if final is set, the auth process will stop with ldap
             $returnData['final'] = true;
@@ -57,7 +57,28 @@ class ldap extends Plugin
             return;
         }
 
-        $connection = ldap_connect($host, $port);
+        if(empty($host))
+        {
+            $returnData['message'] = "LDAP: host is not configured";
+
+            $event->setData($returnData);
+
+            return;
+        }
+
+        # PHP 8.3.0 deprecated ldap_connect($host, $port). Build a URI instead.
+        if(strpos($host, '://') === false)
+        {
+            $host = 'ldap://' . $host;
+        }
+
+        $schemeEnd = strpos($host, '://') + 3;
+        if(strpos($host, ':', $schemeEnd) === false)
+        {
+            $host = rtrim($host, '/') . ':' . $port;
+        }
+
+        $connection = ldap_connect($host);
 
         if (!$connection)
         {
@@ -70,6 +91,7 @@ class ldap extends Plugin
 
         ldap_set_option($connection, LDAP_OPT_PROTOCOL_VERSION, 3);
         ldap_set_option($connection, LDAP_OPT_REFERRALS, 0);
+        ldap_set_option($connection, LDAP_OPT_NETWORK_TIMEOUT, 5);
 
         if (!empty($settings['starttls']))
         {
@@ -106,9 +128,19 @@ class ldap extends Plugin
         }
 
         # Build filter
+        $escapedUsername = ldap_escape($username, '', LDAP_ESCAPE_FILTER);
+        if($escapedUsername === false)
+        {
+            $returnData['message'] = "LDAP: failed to escape username";
+
+            $event->setData($returnData);
+
+            return;
+        }
+
         $filter = str_replace(
             '{username}',
-            ldap_escape($username, '', LDAP_ESCAPE_FILTER),
+            $escapedUsername,
             $user_filter
         );
 
@@ -125,6 +157,15 @@ class ldap extends Plugin
         }
 
         $entries = ldap_get_entries($connection, $search);
+
+        if($entries === false)
+        {
+            $returnData['message'] = "LDAP: failed to read entries: "  . ldap_error($connection);
+
+            $event->setData($returnData);
+
+            return;        
+        }
 
         if($entries['count'] === 0)
         {
@@ -199,12 +240,17 @@ class ldap extends Plugin
                 return false;
             }
 
-            $userModel->createUser([
+            if(!$userModel->createUser([
                 'username' => $username,
                 'email'    => $email,
                 'password' => bin2hex(random_bytes(16)),
                 'userrole' => $settings['default_role'] ?? 'member'
-            ]);
+            ]))
+            {
+                $this->error = $userModel->getError() ?: "LDAP: failed to create local user.";
+
+                return false;
+            }
 
             $userModel->setUser($username);
         }

@@ -123,3 +123,17 @@ ldapwhoami -x -D "uid=testuser,ou=users,dc=example,dc=com"
 - Check host and port
 - Verify TLS/SSL configuration
 - Ensure PHP LDAP extension is installed
+
+
+## Changelog
+
+### Version 1.1.0
+
+- **Compatibility**: Build a full LDAP URI for `ldap_connect()` to avoid the PHP 8.3 deprecation of the `ldap_connect($host, $port)` signature.
+- **Compatibility**: Cast the port setting to `int` to avoid PHP 8.2 type-coercion warnings.
+- **Robustness**: Added `LDAP_OPT_NETWORK_TIMEOUT` so unreachable LDAP servers do not hang the login request.
+- **Bugfix**: Added a missing check for `ldap_get_entries()` returning `false`.
+- **Bugfix**: Added a missing check for `ldap_escape()` returning `false`.
+- **Bugfix**: Check the return value of `User::createUser()` when auto-creating local users.
+- **Robustness**: Normalized the `ldap_only` setting check so it also works with string values from manual YAML edits.
+- **Robustness**: Added an early error when the LDAP host is not configured.

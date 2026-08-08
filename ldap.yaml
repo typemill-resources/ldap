@@ -1,8 +1,9 @@
 name: LDAP Authentication
-version: 1.0.0
+version: 1.1.0
 description: "Authenticate users against an LDAP directory like Active Directory or OpenLDAP."
 author: "Sebastian Schürmanns"
 homepage: "https://trendschau.net"
+repo: https://github.com/typemill-resources/ldap
 license: "BUSINESS"
 
 forms:
